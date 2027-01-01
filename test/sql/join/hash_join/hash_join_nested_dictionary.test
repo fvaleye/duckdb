@@ -277,7 +277,7 @@ FROM coverage_build b SEMI JOIN coverage_probe p USING (k);
 statement ok
 SET disabled_optimizers='join_order,build_side_probe_side';
 
-# ARRAY dictionaries have a slow per-array hashing path.
+# ARRAY payloads are emitted flat.
 query II
 SELECT NOT check_nested_activation() OR bool_and(vector_type(b.arr) = 'FLAT_VECTOR'),
        count(*) FILTER (WHERE b.arr IS DISTINCT FROM [p.k, p.k + 1]::BIGINT[2])

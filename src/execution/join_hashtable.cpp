@@ -3750,7 +3750,7 @@ idx_t JoinHashTable::GetDictionaryReservationSize(const PhysicalHashJoin &op, bo
 	bool has_nested = false;
 	for (const auto &type : op.rhs_output_columns.col_types) {
 		if (type.InternalType() == PhysicalType::STRUCT || type.InternalType() == PhysicalType::ARRAY) {
-			// STRUCT applies selections to its children; ARRAY dictionary hashing loses child batching.
+			// STRUCT applies selections to its children; a dictionary does not pay off for short ARRAY values.
 			return 0;
 		}
 		const auto needs_null = IsLeftOuterJoin(join_type) || join_type == JoinType::SINGLE;

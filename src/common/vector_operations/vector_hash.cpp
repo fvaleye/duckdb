@@ -287,32 +287,33 @@ void ArrayLoopHash(const Vector &input, Vector &hashes, const SelectionVector *r
 			}
 		}
 	} else {
-		// Hash the arrays one-by-one
-		SelectionVector array_sel(array_size);
-		Vector array_hashes(LogicalType::HASH, array_size);
+		// Hash the elements of the selected arrays in one batch
+		SelectionVector child_sel(count * array_size);
+		idx_t child_count = 0;
+		for (idx_t i = 0; i < count; i++) {
+			const auto lidx = idata.sel->get_index(HAS_RSEL ? rsel->get_index(i) : i);
+			if (!idata.validity.RowIsValid(lidx)) {
+				continue;
+			}
+			for (idx_t j = 0; j < array_size; j++) {
+				child_sel.set_index(child_count++, lidx * array_size + j);
+			}
+		}
+		const Vector selected_child(child, child_sel, child_count);
+		Vector child_hashes(LogicalType::HASH, child_count);
+		VectorOperations::Hash(selected_child, child_hashes, child_count);
+		child_hashes.Flatten();
+		auto chdata = FlatVector::GetData<hash_t>(child_hashes);
+
+		idx_t offset = 0;
 		for (idx_t i = 0; i < count; i++) {
 			const auto ridx = HAS_RSEL ? rsel->get_index(i) : i;
-			const auto lidx = idata.sel->get_index(ridx);
-
-			if (idata.validity.RowIsValid(lidx)) {
-				// Create a selection vector for the array
-				for (idx_t j = 0; j < array_size; j++) {
-					array_sel.set_index(j, lidx * array_size + j);
-				}
-
-				// Hash the array slice
-				Vector dict_vec(child, array_sel, array_size);
-				VectorOperations::Hash(dict_vec, array_hashes, array_size);
-				auto ahdata = FlatVector::GetDataMutable<hash_t>(array_hashes);
-
+			if (idata.validity.RowIsValid(idata.sel->get_index(ridx))) {
 				if (FIRST_HASH) {
 					hdata[ridx] = 0;
 				}
-				// Combine the hashes of the array
 				for (idx_t j = 0; j < array_size; j++) {
-					hdata[ridx] = CombineHashScalar(hdata[ridx], ahdata[j]);
-					// Clear the hash for the next iteration
-					ahdata[j] = 0;
+					hdata[ridx] = CombineHashScalar(hdata[ridx], chdata[offset++]);
 				}
 			} else if (FIRST_HASH) {
 				hdata[ridx] = VectorOperations::NULL_HASH;

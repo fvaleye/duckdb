@@ -3,6 +3,7 @@
 #include "duckdb/common/types/column/column_data_collection.hpp"
 #include "duckdb/common/vector_operations/vector_operations.hpp"
 #include "duckdb/execution/operator/join/physical_join.hpp"
+#include "duckdb/common/vector/array_vector.hpp"
 #include "duckdb/common/vector/constant_vector.hpp"
 #include "duckdb/common/vector/dictionary_vector.hpp"
 
@@ -91,6 +92,10 @@ void CrossProductExecutor::Reset(const DataChunk &input, DataChunk &output) {
 	rhs.InitializeScan(scan_state);
 	position_in_chunk = 0;
 	scan_chunk.Reset();
+	for (auto &col : input.data) {
+		// every output chunk references the input, so flatten selected arrays once instead of once per output chunk
+		ArrayVector::FlattenDictionary(col);
+	}
 }
 
 void CrossProductExecutor::Reset() {

@@ -2013,7 +2013,8 @@ bool JoinHashTable::TryProbeDictionary(ScanStructure &scan_structure, DataChunk 
 	}
 
 	auto &dictionary_vector = DictionaryVector::Child(dict_col);
-	auto &offsets = DictionaryVector::SelVector(dict_col);
+	// copied because converting the keys can flatten the dictionary
+	const SelectionVector offsets(DictionaryVector::SelVector(dict_col));
 	D_ASSERT(probe_state.dict_state);
 	auto &dict_state = *probe_state.dict_state;
 

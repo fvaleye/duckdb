@@ -1,0 +1,15 @@
+# name: benchmark/micro/array/array_unnest_select.benchmark
+# description: Unnest the arrays that remain after a filter
+# group: [array]
+
+name Array Unnest Select
+group array
+
+load
+CREATE TABLE arrays AS SELECT i, list_transform(range(384), lambda x: (i * x) % 1000)::FLOAT[384] AS arr FROM range(20000) tbl(i);
+
+run
+SELECT COUNT(e) FROM (SELECT UNNEST(arr) AS e FROM arrays WHERE i % 2 = 0)
+
+result I
+3840000

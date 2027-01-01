@@ -1,0 +1,15 @@
+# name: benchmark/micro/array/array_case_select.benchmark
+# description: Compare the selected arrays of a join against several thresholds
+# group: [array]
+
+name Array Case Select
+group array
+
+load
+CREATE TABLE arrays AS SELECT i, list_transform(range(384), lambda x: (i * x) % 1000)::FLOAT[384] AS arr FROM range(20000) tbl(i);
+
+run
+SELECT SUM(CASE WHEN a.arr = b.arr THEN 0 WHEN array_cosine_similarity(a.arr, b.arr) > 0.9 THEN 1 WHEN array_cosine_similarity(a.arr, b.arr) > 0.8 THEN 2 WHEN array_cosine_similarity(a.arr, b.arr) > 0.7 THEN 3 ELSE 4 END) FROM range(1, 400000) p(i) JOIN arrays a ON a.i = p.i % 19997 + 1 JOIN arrays b ON b.i = p.i % 19993 + 1
+
+result I
+1141806

@@ -2,6 +2,7 @@
 #include "duckdb/common/vector/constant_vector.hpp"
 #include "duckdb/common/vector/dictionary_vector.hpp"
 #include "duckdb/common/vector/flat_vector.hpp"
+#include "duckdb/common/vector/struct_vector.hpp"
 #include "duckdb/common/vector_operations/vector_operations.hpp"
 
 namespace duckdb {
@@ -141,6 +142,11 @@ buffer_ptr<VectorBuffer> VectorArrayBuffer::SliceInternal(const LogicalType &typ
 	return result;
 }
 
+buffer_ptr<VectorBuffer> VectorArrayBuffer::SliceInternal(const LogicalType &type, const SelectionVector &sel,
+                                                          idx_t count) {
+	return DictionarySlice(type, sel, count);
+}
+
 buffer_ptr<VectorBuffer> VectorArrayBuffer::ConstantSliceInternal(const LogicalType &type, count_t count) {
 	auto child_vector = make_uniq<Vector>(Vector::Ref(*child));
 	auto result = make_buffer<VectorArrayBuffer>(std::move(child_vector), array_size, capacity_t(1ULL));
@@ -267,6 +273,17 @@ const Vector &ArrayVector::GetEntry(const Vector &vector) {
 
 Vector &ArrayVector::GetEntry(Vector &vector) {
 	return GetChildMutable(vector);
+}
+
+void ArrayVector::FlattenDictionary(const Vector &vector) {
+	const auto type = vector.GetType().InternalType();
+	if (type == PhysicalType::ARRAY && vector.GetVectorType() == VectorType::DICTIONARY_VECTOR) {
+		vector.Flatten();
+	} else if (type == PhysicalType::STRUCT && vector.GetVectorType() == VectorType::FLAT_VECTOR) {
+		for (auto &entry : StructVector::GetEntries(vector)) {
+			FlattenDictionary(entry);
+		}
+	}
 }
 
 idx_t ArrayVector::GetTotalSize(const Vector &vector) {

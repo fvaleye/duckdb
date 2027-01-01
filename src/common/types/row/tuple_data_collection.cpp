@@ -411,6 +411,8 @@ void TupleDataCollection::AppendUnified(TupleDataPinState &pin_state, TupleDataC
 }
 
 static inline void ToUnifiedFormatInternal(TupleDataVectorFormat &format, const Vector &vector) {
+	// the list entries created below cover the whole child, which can be much larger than the selected rows
+	ArrayVector::FlattenDictionary(vector);
 	vector.ToUnifiedFormat(format.unified);
 	format.original_sel = format.unified.sel;
 	format.original_owned_sel.Initialize(format.unified.owned_sel);

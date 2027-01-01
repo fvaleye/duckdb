@@ -45,6 +45,7 @@ public:
 
 protected:
 	buffer_ptr<VectorBuffer> SliceInternal(const LogicalType &type, idx_t offset, idx_t end) override;
+	buffer_ptr<VectorBuffer> SliceInternal(const LogicalType &type, const SelectionVector &sel, idx_t count) override;
 	buffer_ptr<VectorBuffer> ConstantSliceInternal(const LogicalType &type, count_t count) override;
 	buffer_ptr<VectorBuffer> ConstantReferenceInternal(const LogicalType &type, idx_t index,
 	                                                   count_t count) const override;
@@ -77,6 +78,8 @@ struct ArrayVector {
 	DUCKDB_API static Vector &GetChildMutable(Vector &vector);
 	//! Gets the total size of the underlying child-vector of an array
 	DUCKDB_API static idx_t GetTotalSize(const Vector &vector);
+	//! Flattens dictionaries of arrays, also inside a STRUCT, and leaves other vectors as they are
+	DUCKDB_API static void FlattenDictionary(const Vector &vector);
 
 private:
 	template <class T>

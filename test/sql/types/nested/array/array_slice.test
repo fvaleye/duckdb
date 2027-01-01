@@ -1,0 +1,60 @@
+# name: test/sql/types/nested/array/array_slice.test
+# description: Selecting rows references the ARRAY values instead of copying them
+# group: [array]
+
+require vector_size 2048
+
+statement ok
+CREATE TABLE arrays AS SELECT i, CASE WHEN i % 5 <> 0 THEN [[i, NULL], [i + 1, i + 2]]::INTEGER[2][2] END AS a FROM range(6) t(i);
+
+query III
+SELECT vector_type(a), i, a FROM arrays WHERE i % 2 = 1
+----
+DICTIONARY_VECTOR	1	[[1, NULL], [2, 3]]
+DICTIONARY_VECTOR	3	[[3, NULL], [4, 5]]
+DICTIONARY_VECTOR	5	NULL
+
+# select rows of rows that were already selected
+query IIII
+SELECT vector_type(a), i, n, a[2] FROM (SELECT i, a, unnest(range(2)) AS n FROM arrays WHERE i % 2 = 1) ORDER BY i, n
+----
+DICTIONARY_VECTOR	1	0	[2, 3]
+DICTIONARY_VECTOR	1	1	[2, 3]
+DICTIONARY_VECTOR	3	0	[4, 5]
+DICTIONARY_VECTOR	3	1	[4, 5]
+DICTIONARY_VECTOR	5	0	NULL
+DICTIONARY_VECTOR	5	1	NULL
+
+# selected arrays hash the same as the original arrays
+statement ok
+CREATE TABLE hashes AS SELECT i, a, hash(a) AS h FROM arrays;
+
+query III
+SELECT vector_type(a), i, hash(a) = h FROM hashes WHERE i % 2 = 0
+----
+DICTIONARY_VECTOR	0	true
+DICTIONARY_VECTOR	2	true
+DICTIONARY_VECTOR	4	true
+
+# the cast to VARIANT checks the selected rows for NULL values
+statement ok
+CREATE TABLE unions AS SELECT i, [CASE WHEN i % 2 = 1 THEN union_value(n := i) END]::UNION(n BIGINT)[1] AS a FROM range(4) t(i);
+
+query I
+SELECT a::VARIANT FROM unions WHERE i > 0
+----
+[1]
+[NULL]
+[3]
+
+# joining on a dictionary of arrays keeps the selection of the keys
+statement ok
+CREATE TABLE keys AS SELECT i, [i, i + 1]::INTEGER[2] AS a FROM range(1000) t(i);
+
+statement ok
+SET debug_verify_vector='dictionary_expression';
+
+query II
+SELECT count(*), count(*) FILTER (l.i <> r.i) FROM keys l JOIN keys r ON l.a = r.a
+----
+1000	0

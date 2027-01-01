@@ -1,0 +1,15 @@
+# name: benchmark/micro/array/array_cross_product_select.benchmark
+# description: Read the arrays that remain after a filter once for every row of a cross product
+# group: [array]
+
+name Array Cross Product Select
+group array
+
+load
+CREATE TABLE arrays AS SELECT i, list_transform(range(384), lambda x: (i * x) % 1000)::FLOAT[384] AS arr, union_value(arr := arr) AS u FROM range(20000) tbl(i);
+
+run
+SELECT MAX(arr[2] + r), MAX(u.arr[2] + r) FROM arrays, range(1000) tbl(r) WHERE i % 2 = 0
+
+result II
+1997	1997

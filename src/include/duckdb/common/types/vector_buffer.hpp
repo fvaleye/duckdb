@@ -224,6 +224,8 @@ protected:
 	                                                           count_t count) const;
 	//! Slice the buffer with a selection vector, returning a new buffer
 	virtual buffer_ptr<VectorBuffer> SliceInternal(const LogicalType &type, const SelectionVector &sel, idx_t count);
+	//! Slice the buffer by referencing the selected rows through a dictionary instead of copying them
+	buffer_ptr<VectorBuffer> DictionarySlice(const LogicalType &type, const SelectionVector &sel, idx_t count);
 	//! Slice the buffer with an offset range, returning a new buffer
 	virtual buffer_ptr<VectorBuffer> SliceInternal(const LogicalType &type, idx_t offset, idx_t end);
 	//! Copy data from another vector into this vectors' buffer

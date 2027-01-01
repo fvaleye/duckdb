@@ -151,14 +151,7 @@ buffer_ptr<VectorBuffer> StandardVectorBuffer::ConstantReferenceInternal(const L
 
 buffer_ptr<VectorBuffer> StandardVectorBuffer::SliceInternal(const LogicalType &type, const SelectionVector &sel,
                                                              idx_t count) {
-	if (!sel.IsSet()) {
-		// Incremental selection (rows 0..count-1): produce a flat offset-based sub-view
-		// to avoid creating a DictionaryBuffer with a null selection vector.
-		return SliceInternal(type, idx_t(0), count);
-	}
-	Vector child_vector(type, buffer_from_this());
-	auto entry = make_buffer<DictionaryEntry>(std::move(child_vector));
-	return make_buffer<DictionaryBuffer>(sel, count, std::move(entry));
+	return DictionarySlice(type, sel, count);
 }
 
 buffer_ptr<VectorBuffer> StandardVectorBuffer::CreateBuffer(AllocatedData &&new_data, count_t count) const {

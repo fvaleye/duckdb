@@ -35,6 +35,7 @@
 		{
 			"reason": "Checks the vector types of its input rows, which the VARIANT round trip of this config flattens",
 			"paths": [
+				"test/sql/types/nested/array/array_slice.test",
 				"test/sql/unnest/unnest_constant_reference_types.test"
 			]
 		},

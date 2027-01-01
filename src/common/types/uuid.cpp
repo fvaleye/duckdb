@@ -2,6 +2,7 @@
 #include "duckdb/common/chrono.hpp"
 #include "duckdb/common/helper.hpp"
 #include "duckdb/common/random_engine.hpp"
+#include "duckdb/common/types/blob.hpp"
 
 namespace duckdb {
 
@@ -9,22 +10,6 @@ namespace duckdb {
 // Base UUID
 //////////////////
 bool BaseUUID::FromString(string_t str, hugeint_t &result, bool strict) {
-	auto hex2char = [](char ch) -> unsigned char {
-		if (ch >= '0' && ch <= '9') {
-			return UnsafeNumericCast<unsigned char>(ch - '0');
-		}
-		if (ch >= 'a' && ch <= 'f') {
-			return UnsafeNumericCast<unsigned char>(10 + ch - 'a');
-		}
-		if (ch >= 'A' && ch <= 'F') {
-			return UnsafeNumericCast<unsigned char>(10 + ch - 'A');
-		}
-		return 0;
-	};
-	auto is_hex = [](char ch) -> bool {
-		return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
-	};
-
 	const auto data = str.GetData();
 	const auto size = str.GetSize();
 	if (size == 0) {
@@ -55,13 +40,14 @@ bool BaseUUID::FromString(string_t str, hugeint_t &result, bool strict) {
 		if (data[i] == '-') {
 			continue;
 		}
-		if (count >= 32 || !is_hex(data[i])) {
+		const auto hex_value = Blob::HEX_MAP[static_cast<uint8_t>(data[i])];
+		if (count >= 32 || hex_value < 0) {
 			return false;
 		}
 		if (count >= 16) {
-			result.lower = (result.lower << 4) | hex2char(data[i]);
+			result.lower = (result.lower << 4) | static_cast<uint64_t>(hex_value);
 		} else {
-			result.upper = (result.upper << 4) | hex2char(data[i]);
+			result.upper = (result.upper << 4) | hex_value;
 		}
 		count++;
 	}

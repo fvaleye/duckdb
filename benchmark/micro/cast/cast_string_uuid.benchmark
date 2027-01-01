@@ -1,0 +1,15 @@
+# name: benchmark/micro/cast/cast_string_uuid.benchmark
+# description: Cast string values to UUIDs
+# group: [cast]
+
+name Cast VARCHAR -> UUID
+group cast
+
+load
+CREATE TABLE varchars AS SELECT md5(i::VARCHAR)::UUID::VARCHAR v FROM range(0, 10000000) tbl(i);
+
+run
+SELECT MAX(CAST(v AS UUID)) FROM varchars
+
+result I
+fffffe98-d096-3d27-015c-198262d97221

@@ -25,3 +25,19 @@ EXPLAIN SELECT X OR FALSE FROM test
 query I nosort conjnorm1
 EXPLAIN SELECT X FROM test
 ----
+
+# both constants are removed, so the rules on the surrounding expression still apply
+statement ok
+INSERT INTO test VALUES (TRUE), (FALSE);
+
+query I nosort conjnorm2
+EXPLAIN SELECT X FROM test
+----
+
+query I nosort conjnorm2
+EXPLAIN SELECT COALESCE(X AND 1 IS NOT NULL AND 'a' IS NOT NULL, FALSE) FROM test
+----
+
+query I nosort conjnorm2
+EXPLAIN SELECT COALESCE(X OR 1 IS NULL OR 'a' IS NULL, FALSE) FROM test
+----

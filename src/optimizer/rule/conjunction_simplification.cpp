@@ -76,12 +76,14 @@ unique_ptr<Expression> ConjunctionSimplificationRule::Apply(LogicalOperator &op,
 			return make_uniq<BoundConstantExpression>(Value::BOOLEAN(false));
 		} else {
 			// TRUE in AND, remove the expression from the set
+			changes_made = true;
 			return RemoveExpression(conjunction, constant_expr);
 		}
 	} else {
 		D_ASSERT(conjunction.GetExpressionType() == ExpressionType::CONJUNCTION_OR);
 		if (!BooleanValue::Get(constant_value)) {
 			// FALSE in OR, remove the expression from the set
+			changes_made = true;
 			return RemoveExpression(conjunction, constant_expr);
 		} else {
 			if (HasVolatileChildBefore(conjunction, constant_expr)) {

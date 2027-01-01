@@ -33,17 +33,19 @@ struct TrimOperator {
 		}
 
 		// Find the last character that is not right trimmed
-		idx_t end;
+		idx_t end = size;
 		if (RTRIM) {
-			end = begin;
-			for (auto next = begin; next < size;) {
-				next += DecodeCodepoint(data + next, size - next, codepoint);
-				if (utf8proc_category(codepoint) != UTF8PROC_CATEGORY_ZS) {
-					end = next;
+			while (end > begin) {
+				idx_t char_start = end - 1;
+				while (char_start > begin && !IsCharacter(data[char_start])) {
+					char_start--;
 				}
+				DecodeCodepoint(data + char_start, end - char_start, codepoint);
+				if (utf8proc_category(codepoint) != UTF8PROC_CATEGORY_ZS) {
+					break;
+				}
+				end = char_start;
 			}
-		} else {
-			end = size;
 		}
 
 		// Copy the trimmed string

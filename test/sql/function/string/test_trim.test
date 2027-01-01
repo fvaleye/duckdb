@@ -20,6 +20,12 @@ select TRIM(''), TRIM('Neither'), TRIM(' Leading'), TRIM('Trailing   '), TRIM(' 
 ----
 (empty)	Neither	Leading	Trailing	Both	NULL	(empty)
 
+# multi-byte characters at the trimmed edges: U+00A0 and U+3000 are spaces, U+00E9 and U+1F986 are not
+query IIII
+SELECT RTRIM('é ' || chr(160)) = 'é', RTRIM('a🦆' || chr(12288) || ' ') = 'a🦆', TRIM(chr(12288) || 'é' || chr(12288)) = 'é', TRIM(chr(12288) || chr(160)) = ''
+----
+true	true	true	true
+
 # test on tables
 statement ok
 CREATE TABLE strings(a STRING, b STRING)

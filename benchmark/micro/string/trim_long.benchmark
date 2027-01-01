@@ -1,0 +1,15 @@
+# name: benchmark/micro/string/trim_long.benchmark
+# description: Trim long strings with a few trailing spaces
+# group: [string]
+
+name Trim (Long Strings)
+group string
+
+load
+CREATE TABLE strings AS SELECT repeat('lorem ipsum dolor ', 12) || i || '  ' AS s FROM range(5000000) t(i);
+
+run
+SELECT SUM(LENGTH(TRIM(s))) FROM strings
+
+result I
+1113888890

@@ -39,6 +39,16 @@ SELECT COUNT(*), COUNT(1), COUNT(i), COUNT(COALESCE(i, 1)), COUNT(DISTINCT i), C
 2
 1
 
+# NULL values are counted correctly around the edges of a validity mask entry
+foreach size 1 63 64 65 127 128 129 2047 2048 2049
+
+query I
+SELECT COUNT(nullif(i % 3, 0)) - ({size} - ({size} + 2) // 3) FROM range({size}) t(i)
+----
+0
+
+endloop
+
 # ordered aggregates are not supported
 query I
 SELECT COUNT(1 ORDER BY 1)

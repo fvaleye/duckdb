@@ -1,0 +1,15 @@
+# name: benchmark/micro/aggregate/count_nullable.benchmark
+# description: COUNT over columns with NULL values
+# group: [aggregate]
+
+name Count Nullable (Ungrouped)
+group aggregate
+
+load
+CREATE TABLE t AS SELECT CASE WHEN i % 7 <> 0 THEN i END AS many_nulls, CASE WHEN i % 1000 <> 0 THEN i END AS few_nulls FROM range(100_000_000) r(i);
+
+run
+SELECT COUNT(many_nulls), COUNT(few_nulls) FROM t
+
+result II
+85714285	99900000

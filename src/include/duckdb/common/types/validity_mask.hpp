@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "duckdb/common/bitset.hpp"
 #include "duckdb/common/common.hpp"
 #include "duckdb/common/to_string.hpp"
 #include "duckdb/common/types.hpp"
@@ -180,11 +181,7 @@ public:
 				continue;
 			}
 
-			// Count partial entry (Kernighan's algorithm)
-			while (entry) {
-				entry &= (entry - 1);
-				++valid;
-			}
+			valid += bitset<BITS_PER_VALUE>(entry).count();
 		}
 
 		return valid;

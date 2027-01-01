@@ -164,6 +164,11 @@ struct CountFunction : public BaseCountFunction {
 	static void CountScatterClusteredGeneric(Vector &input, const ClusteredAggr &cs, idx_t count) {
 		if (input.GetVectorType() == VectorType::FLAT_VECTOR) {
 			auto &validity = FlatVector::Validity(input);
+			if (AggregateExecutor::IsDenseSingleRun(cs, count)) {
+				// a single run over the whole vector: count the validity bits a word at a time
+				ConstantOperation(*reinterpret_cast<STATE *>(cs.runs()[0].state), validity.CountValid(count));
+				return;
+			}
 			CountClusteredRuns(cs, validity,
 			                   [&](const sel_t *run_sel, idx_t, idx_t k) { return run_sel ? run_sel[k] : k; });
 			return;
@@ -236,32 +241,6 @@ struct CountFunction : public BaseCountFunction {
 			states.ToUnifiedFormat(sdata);
 			CountScatterLoop(UnifiedVectorFormat::GetData<STATE *>(sdata), *idata.sel, *sdata.sel, idata.validity,
 			                 count);
-		}
-	}
-
-	static inline void CountFlatUpdateLoop(STATE &result, const ValidityMask &mask, idx_t count) {
-		idx_t base_idx = 0;
-		auto entry_count = ValidityMask::EntryCount(count);
-		for (idx_t entry_idx = 0; entry_idx < entry_count; entry_idx++) {
-			auto validity_entry = mask.GetValidityEntry(entry_idx);
-			idx_t next = MinValue<idx_t>(base_idx + ValidityMask::BITS_PER_VALUE, count);
-			if (ValidityMask::AllValid(validity_entry)) {
-				// all valid
-				result += UnsafeNumericCast<STATE>(next - base_idx);
-				base_idx = next;
-			} else if (ValidityMask::NoneValid(validity_entry)) {
-				// nothing valid: skip all
-				base_idx = next;
-				continue;
-			} else {
-				// partially valid: need to check individual elements for validity
-				idx_t start = base_idx;
-				for (; base_idx < next; base_idx++) {
-					if (ValidityMask::RowIsValid(validity_entry, base_idx - start)) {
-						result++;
-					}
-				}
-			}
 		}
 	}
 };
